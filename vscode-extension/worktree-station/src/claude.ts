@@ -19,6 +19,8 @@ import { claudeRunningIn } from "./running";
 
 const terminals = new Map<string, vscode.Terminal>();
 let state: vscode.Memento | undefined;
+/** Panel requests cross windows through globalState: each window logs what it did with them. */
+let log: vscode.LogOutputChannel | undefined;
 
 const PENDING_KEY = "worktreeStation.pendingClaudePanel";
 const CLAUDE_EXT = "anthropic.claude-code";
@@ -36,22 +38,26 @@ export function claudeExtensionAvailable(): boolean {
  * workspace there, and the instance that wakes up on it opens Claude.
  */
 export function markPanelWanted(workspacePath: string): void {
+  log?.info(`panel request stored for ${workspacePath}`);
   void state?.update(PENDING_KEY, { workspace: workspacePath, at: Date.now() });
 }
 
-async function consumePanelRequest(): Promise<void> {
+async function consumePanelRequest(trigger: string): Promise<void> {
   const pending = state?.get<{ workspace?: string; at?: number }>(PENDING_KEY);
   if (!pending) {
     return;
   }
+  log?.info(`panel request read on ${trigger}: ${pending.workspace}`);
   // Read on focus too, so a request whose window never woke up must expire: otherwise focusing
   // that window hours later would open a Claude nobody asked for.
   if (typeof pending.at !== "number" || Date.now() - pending.at > PENDING_MAX_MS) {
+    log?.info("panel request expired, dropped");
     await state?.update(PENDING_KEY, undefined);
     return;
   }
   const here = vscode.workspace.workspaceFile?.fsPath;
   if (here !== pending.workspace) {
+    log?.info(`panel request left for its window (this one is ${here ?? "no workspace"})`);
     return;
   }
   await state?.update(PENDING_KEY, undefined);
@@ -59,10 +65,12 @@ async function consumePanelRequest(): Promise<void> {
   // file: both the tabs and the live processes are checked, or openLast would open a second one.
   const folders = (vscode.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath);
   if (hasClaudeTab() || claudeRunningIn(folders)) {
+    log?.info("panel request consumed: Claude already open here, nothing to do");
     return;
   }
   const ext = vscode.extensions.getExtension(CLAUDE_EXT);
   if (!ext) {
+    log?.warn(`panel request consumed: ${CLAUDE_EXT} not installed`);
     return;
   }
   if (!ext.isActive) {
@@ -70,7 +78,9 @@ async function consumePanelRequest(): Promise<void> {
   }
   try {
     await vscode.commands.executeCommand(OPEN_CMD);
-  } catch {
+    log?.info("panel request consumed: Claude panel opened");
+  } catch (err) {
+    log?.error(`panel request consumed: ${OPEN_CMD} failed: ${String(err)}`);
     vscode.window.showWarningMessage(
       "Claude Code could not be opened automatically — ⌘⇧Esc opens it.",
     );
@@ -156,15 +166,17 @@ export function initClaude(
 ): void {
   state = context.globalState;
   findSession = sessionById;
-  void consumePanelRequest();
+  log = vscode.window.createOutputChannel("Worktree Station", { log: true });
+  void consumePanelRequest("activation");
   void consumeTerminalRequest();
   context.subscriptions.push(
+    log,
     emitter,
     // A session window already open is only focused, not reloaded: activation alone would miss
     // the request, so the brief would never be sent and the panel never opened.
     vscode.window.onDidChangeWindowState((w) => {
       if (w.focused) {
-        void consumePanelRequest();
+        void consumePanelRequest("focus");
         void consumeTerminalRequest();
       }
     }),

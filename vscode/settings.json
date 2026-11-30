@@ -25,6 +25,7 @@
   ],
   "editor.stickyScroll.enabled": true,
   "explorer.compactFolders": false,
+  "extensions.autoUpdate": false,
   "files.associations": {
     "*.sql": "jinja-sql",
     "*.yml": "jinja-yaml"

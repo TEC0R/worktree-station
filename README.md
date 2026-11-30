@@ -342,7 +342,10 @@ panel opens there on its own (handoff through the shared `globalState`, then
 `claude-vscode.editor.openLast`). When that window is already open, it is only
 focused: the request is read on focus too, and expires after 10 minutes so a
 window focused later never opens a Claude nobody asked for. If the panel does not
-open, `⌘⇧Esc` opens it.
+open, `⌘⇧Esc` opens it, and the **Worktree Station** output channel of each window says
+what it did with the request (stored, left for another window, expired, opened, failed).
+`extensions.autoUpdate` is off in `vscode/settings.json`: an extension update in a window
+that is opening restarts its extension host, which can drop the request.
 
 Related settings: `worktreeStation.claudePath`, `worktreeStation.claudeArgs`.
 
