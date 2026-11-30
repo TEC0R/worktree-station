@@ -36,16 +36,22 @@ export function claudeExtensionAvailable(): boolean {
  * workspace there, and the instance that wakes up on it opens Claude.
  */
 export function markPanelWanted(workspacePath: string): void {
-  void state?.update(PENDING_KEY, workspacePath);
+  void state?.update(PENDING_KEY, { workspace: workspacePath, at: Date.now() });
 }
 
 async function consumePanelRequest(): Promise<void> {
-  const pending = state?.get<string>(PENDING_KEY);
+  const pending = state?.get<{ workspace?: string; at?: number }>(PENDING_KEY);
   if (!pending) {
     return;
   }
+  // Read on focus too, so a request whose window never woke up must expire: otherwise focusing
+  // that window hours later would open a Claude nobody asked for.
+  if (typeof pending.at !== "number" || Date.now() - pending.at > PENDING_MAX_MS) {
+    await state?.update(PENDING_KEY, undefined);
+    return;
+  }
   const here = vscode.workspace.workspaceFile?.fsPath;
-  if (here !== pending) {
+  if (here !== pending.workspace) {
     return;
   }
   await state?.update(PENDING_KEY, undefined);
@@ -155,9 +161,10 @@ export function initClaude(
   context.subscriptions.push(
     emitter,
     // A session window already open is only focused, not reloaded: activation alone would miss
-    // the request, and the brief would never be sent.
+    // the request, so the brief would never be sent and the panel never opened.
     vscode.window.onDidChangeWindowState((w) => {
       if (w.focused) {
+        void consumePanelRequest();
         void consumeTerminalRequest();
       }
     }),

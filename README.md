@@ -339,7 +339,10 @@ session's other repos. Several sessions = several Claude terminals side by side.
 Whatever the mode, right-clicking a session offers **"Claude Code (panel,
 dedicated window)"**: the window opens on that session alone and the Claude
 panel opens there on its own (handoff through the shared `globalState`, then
-`claude-vscode.editor.openLast`). If it does not, `⌘⇧Esc` opens the panel.
+`claude-vscode.editor.openLast`). When that window is already open, it is only
+focused: the request is read on focus too, and expires after 10 minutes so a
+window focused later never opens a Claude nobody asked for. If the panel does not
+open, `⌘⇧Esc` opens it.
 
 Related settings: `worktreeStation.claudePath`, `worktreeStation.claudeArgs`.
 
