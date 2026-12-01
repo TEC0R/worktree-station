@@ -70,8 +70,8 @@ reset; wts claude-close --brief "$TMP/brief.md" "$SID"; rc=$?
 check "--brief on another action: refused" '(( rc != 0 )) && [[ ! -s "$OPEN_LOG" ]] && grep -q "only applies to wts claude" "$TMP/err"'
 reset; wts claude --brief "$TMP/brief.md" not-a-session; rc=$?
 check "bad session: refused, nothing copied" '(( rc != 0 )) && [[ ! -d "$WTS_CONFIG_DIR/briefs/pending" ]]'
-reset; wts claude-close "$SID"
-check "other actions unchanged" '[[ "$(last_uri)" == "vscode://tec0r.worktree-station/claude-close?session=$SID" ]]'
+reset; wts claude-panel "$SID"
+check "other actions unchanged" '[[ "$(last_uri)" == "vscode://tec0r.worktree-station/claude-panel?session=$SID" ]]'
 
 reset; FAKE_DROP=1 WTS_BRIEF_WAIT=1 wts claude --background --brief "$TMP/brief.md" "$SID"; rc=$?
 check "brief not picked up in time: error, nothing left pending" \

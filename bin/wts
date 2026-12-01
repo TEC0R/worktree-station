@@ -878,7 +878,8 @@ case "${1:-help}" in
   profile)  shift; cmd_profile "$@" ;;
   doctor)   shift; cmd_doctor "$@" ;;
   api)      shift; exec "${WTS_PYTHON:-python3}" "$DOTFILES/bin/wts-api.py" "$@" ;;
-  claude|claude-close|claude-panel|open) cmd_session_uri "$@" ;;
+  claude|claude-panel|open) cmd_session_uri "$@" ;;
+  claude-close) shift; exec "${WTS_PYTHON:-python3}" "$DOTFILES/bin/wts-claude-close.py" "$@" ;;
   rm)       shift; exec "${WTS_PYTHON:-python3}" "$DOTFILES/bin/wts-rm.py" "$@" ;;
   state)    shift; exec "${WTS_PYTHON:-python3}" "$DOTFILES/bin/wts-state.py" show "$@" ;;
   card|name|columns|inbox) exec "${WTS_PYTHON:-python3}" "$DOTFILES/bin/wts-state.py" "$@" ;;

@@ -339,12 +339,17 @@ export function openForWorktree(w: Worktree): void {
   launch(worktreeKey(w), w.path, [], `Claude ${path.basename(w.path)}`);
 }
 
-export function close(key: string): void {
+/**
+ * Disposes the Claude terminal this window launched for `key`. A Claude in the panel, or a
+ * terminal of another window, is out of reach: false, so the caller can say so.
+ */
+export function close(key: string): boolean {
   const term = terminals.get(key);
   if (!term) {
-    return;
+    return false;
   }
   term.dispose();
   terminals.delete(key);
   emitter.fire();
+  return true;
 }

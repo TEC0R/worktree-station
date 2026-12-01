@@ -657,8 +657,10 @@ export function activate(context: vscode.ExtensionContext): void {
       }
     }),
     reg("worktreeStation.session.claudeClose", (n: unknown) => {
-      if (n instanceof SessionNode) {
-        claude.close(claude.sessionKey(n.session));
+      if (n instanceof SessionNode && !claude.close(claude.sessionKey(n.session))) {
+        vscode.window.showInformationMessage(
+          `No Claude terminal of this window in ${n.session.label}: a Claude in the panel closes with its window (wts claude-close ${n.session.id}).`,
+        );
       }
     }),
     reg("worktreeStation.worktree.claude", (n: unknown) => {

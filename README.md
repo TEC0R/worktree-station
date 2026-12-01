@@ -358,7 +358,7 @@ session (or a script) can run the other sessions without clicking:
 wts claude 20261125-110907        # open Claude Code on that session (claudeMode applies)
 wts claude --brief brief.md 20261125-110907  # same, brief.md sent as Claude's first message
 wts claude --background --brief brief.md 20261125-110907  # for a supervising Claude, brief required: hidden terminal (terminal mode) or window (window mode)
-wts claude-close 20261125-110907  # close its Claude terminal
+wts claude-close 20261125-110907  # close its Claude: terminal, or the session's window for the panel
 wts claude-panel 20261125-110907  # the session alone in a window, Claude panel open
 wts open 20261125-110907          # open the session in its own window
 wts rm 20261125-110907            # delete it: worktrees, windows, card (--force if work is unpushed)
@@ -369,15 +369,20 @@ wts state                         # columns, cards and names as JSON
 wts inbox                         # sessions waiting on a human; --json, --clear
 ```
 
-`claude`, `claude-close`, `claude-panel` and `open` go through the extension's URL handler
+`claude`, `claude-panel` and `open` go through the extension's URL handler
 (`vscode://tec0r.worktree-station/<action>?session=<id>[&brief=<token>]`; `WTS_VSCODE_SCHEME`
 picks another editor build): VS Code routes the link to its last focused
 window. `rm` stays in the shell on purpose (any web page can open a `vscode://`
 link): it refuses a session holding uncommitted or unpushed work unless `--force`,
 asks the windows open on the session to close, then deletes its worktrees, its
-`.code-workspace` and its card. `card`, `name` and `columns` write `state.json`
-atomically. A card whose
-column disappears falls back to the first column.
+`.code-workspace` and its card.
+`claude-close` checks the result instead of assuming it: it fails when no Claude runs in the
+session's worktrees, closes a Claude terminal of the extension through the URL handler, and
+closes a Claude in the panel by asking the session's window to close (the panel has no other
+handle). It refuses a window that also holds folders of another session, and fails when a
+Claude still runs 10 s later (`WTS_CLOSE_WAIT`), naming its pid.
+`card`, `name` and `columns` write `state.json` atomically. A card whose column disappears
+falls back to the first column.
 
 The inbox is fed by a Claude Code **Notification** hook
 (`claude/hooks/notify-inbox.py`, installed by `install.sh`): whenever a session
